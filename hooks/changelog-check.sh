@@ -16,7 +16,7 @@ RSS=$(curl -s --max-time 3 "$RSS_URL" 2>/dev/null) || exit 0
 
 # Extract version numbers from <title><![CDATA[X.Y.Z]]></title>
 # Skip the first <title> (feed title, not a version)
-VERSIONS=$(echo "$RSS" | grep -o '<title><!\[CDATA\[[0-9][0-9.]*\]\]></title>' | sed 's/<title><!\[CDATA\[//;s/\]\]><\/title>//')
+VERSIONS=$(echo "$RSS" | grep -o '<title><!\[CDATA\[[0-9][0-9.]*\]\]></title>' | sed 's/<title><!\[CDATA\[//;s/\]\]><\/title>//' || true)
 [ -z "$VERSIONS" ] && exit 0
 
 LATEST=$(echo "$VERSIONS" | head -1)
@@ -46,7 +46,7 @@ done <<< "$VERSIONS"
 if [ -z "$LAST_SEEN" ]; then
   # Fresh install — cap at MAX_FRESH
   [ "$NEW_COUNT" -gt "$MAX_FRESH" ] && NEW_COUNT=$MAX_FRESH
-  echo "{\"systemMessage\": \"$NEW_COUNT recent Claude Code release(s) (latest: v$LATEST) — run /changelog for details\"}"
+  echo "{\"systemMessage\": \"$NEW_COUNT+ recent Claude Code release(s) (latest: v$LATEST) — run /changelog for details\"}"
 elif [ "$FOUND_LAST_SEEN" = false ]; then
   # Stale last-seen (not in feed) — cap at MAX_STALE
   [ "$NEW_COUNT" -gt "$MAX_STALE" ] && NEW_COUNT=$MAX_STALE

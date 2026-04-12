@@ -61,6 +61,12 @@ Then run `/changelog` to see the full breakdown, personalized to your project:
 
 Removes symlinks, state file, and the SessionStart hook entry from settings.json.
 
+## Notes
+
+- **`--bare` mode**: Running `claude -p --bare` skips all hooks, including the
+  SessionStart changelog check. This is expected — `--bare` is designed for
+  lightweight scripted calls with zero overhead.
+
 ## State
 
 Single file: `~/.claude/changelog-last-seen` — contains the last version you were shown (e.g., `2.1.81`).

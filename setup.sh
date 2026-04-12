@@ -32,8 +32,9 @@ if [ "${1:-}" = "--uninstall" ]; then
         ) |
         if .hooks.SessionStart | length == 0 then del(.hooks.SessionStart) else . end
       else . end
-    ' "$SETTINGS")
-    echo "$UPDATED" > "$SETTINGS"
+    ' "$SETTINGS") || { echo "  Error: jq failed — settings.json unchanged"; exit 1; }
+    [ -n "$UPDATED" ] || { echo "  Error: jq returned empty — settings.json unchanged"; exit 1; }
+    printf '%s\n' "$UPDATED" > "$SETTINGS"
     echo "  Removed SessionStart hook from settings.json"
   else
     echo "  Warning: remove the SessionStart hook entry from $SETTINGS manually"
@@ -71,8 +72,9 @@ HOOK_JSON="{\"hooks\":[{\"type\":\"command\",\"command\":\"$HOOK_CMD\",\"statusM
 if command -v jq &>/dev/null; then
   if [ -f "$SETTINGS" ]; then
     # Check if our hook is already present
-    EXISTING=$(jq -r '.hooks.SessionStart // [] | .[].hooks // [] | .[].command // empty' "$SETTINGS" 2>/dev/null || true)
-    if echo "$EXISTING" | grep -qF "$HOOK_CMD"; then
+    if jq -e --arg cmd "$HOOK_CMD" '
+      .hooks.SessionStart // [] | map(.hooks // [] | map(select(.command == $cmd))) | flatten | length > 0
+    ' "$SETTINGS" >/dev/null 2>&1; then
       echo "  Hook already present in settings.json — skipping"
     else
       # Append our hook to SessionStart array (create if missing)
@@ -80,8 +82,9 @@ if command -v jq &>/dev/null; then
         .hooks //= {} |
         .hooks.SessionStart //= [] |
         .hooks.SessionStart += [$hook]
-      ' "$SETTINGS")
-      echo "$UPDATED" > "$SETTINGS"
+      ' "$SETTINGS") || { echo "  Error: jq failed — settings.json unchanged"; exit 1; }
+      [ -n "$UPDATED" ] || { echo "  Error: jq returned empty — settings.json unchanged"; exit 1; }
+      printf '%s\n' "$UPDATED" > "$SETTINGS"
       echo "  Added SessionStart hook to settings.json"
     fi
   else
